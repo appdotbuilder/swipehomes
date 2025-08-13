@@ -1,17 +1,30 @@
+import { db } from '../db';
+import { usersTable } from '../db/schema';
 import { type CreateUserInput, type User } from '../schema';
+import { randomUUID } from 'crypto';
 
-export async function createUser(input: CreateUserInput): Promise<User> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to create a new user account after OAuth authentication
-    // or email signup, storing their profile information in the database.
-    return Promise.resolve({
-        id: 'placeholder-uuid',
+export const createUser = async (input: CreateUserInput): Promise<User> => {
+  try {
+    // Generate UUID for the new user
+    const userId = randomUUID();
+
+    // Insert user record
+    const result = await db.insert(usersTable)
+      .values({
+        id: userId,
         email: input.email,
         name: input.name,
         profile_picture_url: input.profile_picture_url || null,
         auth_provider: input.auth_provider,
-        auth_provider_id: input.auth_provider_id,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as User);
-}
+        auth_provider_id: input.auth_provider_id
+      })
+      .returning()
+      .execute();
+
+    // Return the created user (no numeric conversions needed for users table)
+    return result[0];
+  } catch (error) {
+    console.error('User creation failed:', error);
+    throw error;
+  }
+};

@@ -1,8 +1,30 @@
+import { db } from '../db';
+import { propertiesTable } from '../db/schema';
 import { type GetPropertyInput } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function deleteProperty(input: GetPropertyInput): Promise<boolean> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to delete a property listing from the database
-    // for admin users to remove properties that are no longer available.
-    return Promise.resolve(true);
-}
+export const deleteProperty = async (input: GetPropertyInput): Promise<boolean> => {
+  try {
+    // Check if property exists first
+    const existingProperty = await db.select()
+      .from(propertiesTable)
+      .where(eq(propertiesTable.id, input.property_id))
+      .limit(1)
+      .execute();
+
+    if (existingProperty.length === 0) {
+      return false; // Property not found, return false
+    }
+
+    // Delete the property - cascade deletes will handle related records
+    const result = await db.delete(propertiesTable)
+      .where(eq(propertiesTable.id, input.property_id))
+      .returning()
+      .execute();
+
+    return result.length > 0;
+  } catch (error) {
+    console.error('Property deletion failed:', error);
+    throw error;
+  }
+};
